@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TechLog Pro</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+:root{
+--fondo:#0f172a;
+--panel:#1e293b;
+--caja:#334155;
+--boton:#38bdf8;
+}
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Segoe UI,sans-serif;
+}
+
+body{
+display:flex;
+background:var(--fondo);
+color:white;
+min-height:100vh;
+}
+
+.sidebar{
+width:260px;
+background:#020617;
+padding:20px;
+}
+
+.sidebar h1{
+text-align:center;
+margin-bottom:25px;
+color:#38bdf8;
+}
+
+.sidebar button,.sidebar select{
+width:100%;
+padding:12px;
+margin:10px 0;
+border:none;
+border-radius:10px;
+cursor:pointer;
+}
+
+.main{
+flex:1;
+padding:25px;
+}
+
+.cards{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:15px;
+margin-bottom:25px;
+}
+
+.card{
+background:var(--panel);
+padding:25px;
+border-radius:20px;
+text-align:center;
+}
+
+.formulario{
+display:none;
+background:var(--panel);
+padding:30px;
+border-radius:25px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:25px;
+}
+
+.campo{
+background:var(--caja);
+padding:20px;
+border-radius:20px;
+}
+
+label{
+display:block;
+font-size:20px;
+font-weight:bold;
+margin-bottom:10px;
+}
+
+input,textarea{
+width:100%;
+padding:15px;
+border:none;
+border-radius:12px;
+font-size:16px;
+}
+
+textarea{
+min-height:120px;
+}
+
+table{
+width:100%;
+background:var(--panel);
+border-collapse:collapse;
+}
+
+th,td{
+padding:15px;
+text-align:center;
+}
+
+th{
+background:black;
+}
+
+canvas{
+background:white;
+border-radius:10px;
+}
+
+.guardar{
+margin-top:20px;
+width:100%;
+padding:15px;
+background:var(--boton);
+border:none;
+border-radius:15px;
+color:white;
+font-size:18px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+
+<h1>TechLog</h1>
+
+<button onclick="mostrarInicio()">
+🏠 Inicio
+</button>
+
+<button onclick="mostrarNuevaBitacora()">
+➕ Nueva Bitácora
+</button>
+
+<h3>Tema</h3>
+
+<select onchange="tema(this.value)">
+<option value="#0f172a">Azul</option>
+<option value="#065f46">Verde</option>
+<option value="#7c2d12">Naranja</option>
+<option value="#4c1d95">Morado</option>
+<option value="#991b1b">Rojo</option>
+<option value="#111827">Negro</option>
+<option value="#1f2937">Gris</option>
+<option value="#0f766e">Turquesa</option>
+</select>
+
+</div>
+
+
+<div class="main">
+
+<div id="pantallaInicio">
+
+<div class="cards">
+
+<div class="card">
+<h2>Total Bitácoras</h2>
+<h1 id="total">0</h1>
+</div>
+
+</div>
+
+<table>
+
+<thead>
+
+<tr>
+<th>ID</th>
+<th>Equipo</th>
+<th>Técnico</th>
+<th>Acciones</th>
+</tr>
+
+</thead>
+
+<tbody id="tabla">
+
+</tbody>
+
+</table>
+
+</div>
+
+
+<div class="formulario" id="formulario">
+
+<h1>Nueva Bitácora</h1>
+
+<div class="grid">
+
+<div class="campo">
+<label>ID Equipo</label>
+<input id="id">
+</div>
+
+<div class="campo">
+<label>Nombre equipo</label>
+<input id="nombre">
+</div>
+
+<div class="campo">
+<label>Tipo máquina</label>
+<input id="tipo">
+</div>
+
+<div class="campo">
+<label>Marca y modelo</label>
+<input id="marca">
+</div>
+
+<div class="campo">
+<label>Número serie</label>
+<input id="serie">
+</div>
+
+<div class="campo">
+<label>Técnico responsable</label>
+<input id="tecnico">
+</div>
+
+<div class="campo">
+<label>Área</label>
+<input id="area">
+</div>
+
+<div class="campo">
+<label>Fecha</label>
+<input id="fecha">
+</div>
+
+</div>
+
+<br>
+
+<div class="campo">
+<label>Descripción falla</label>
+<textarea id="falla"></textarea>
+</div>
+
+<br>
+
+<div class="campo">
+<label>Servicio brindado</label>
+<textarea id="servicio"></textarea>
+</div>
+
+<br>
+
+<div class="campo">
+
+<label>Tipo mantenimiento</label>
+
+<input type="radio" name="mantenimiento" value="Preventivo"> Preventivo
+
+<input type="radio" name="mantenimiento" value="Correctivo"> Correctivo
+
+</div>
+
+<br>
+
+<div class="campo">
+
+<label>Firma</label>
+
+<canvas id="firma" width="600" height="200"></canvas>
+
+<br><br>
+
+<button onclick="limpiarFirma()">
+Limpiar firma
+</button>
+
+</div>
+
+<button
+class="guardar"
+onclick="guardar()">
+Guardar
+</button>
+
+</div>
+
+</div>
+
+<script>
+
+let datos=
+JSON.parse(localStorage.getItem("bitacoras"))||[];
+
+let editando=-1;
+
+render();
+
+
+function mostrarNuevaBitacora(){
+
+pantallaInicio.style.display="none";
+formulario.style.display="block";
+
+fecha.value=
+new Date().toLocaleString();
+
+}
+
+
+function mostrarInicio(){
+
+pantallaInicio.style.display="block";
+formulario.style.display="none";
+
+limpiar();
+
+}
+
+
+function guardar(){
+
+let mantenimiento=
+document.querySelector(
+'input[name="mantenimiento"]:checked'
+)?.value || "";
+
+let registro={
+
+id:id.value,
+nombre:nombre.value,
+tipo:tipo.value,
+marca:marca.value,
+serie:serie.value,
+tecnico:tecnico.value,
+area:area.value,
+fecha:fecha.value,
+falla:falla.value,
+servicio:servicio.value,
+mantenimiento:mantenimiento,
+firma:canvas.toDataURL()
+
+};
+
+if(editando==-1){
+
+datos.push(registro);
+
+}else{
+
+datos[editando]=registro;
+editando=-1;
+
+}
+
+localStorage.setItem(
+"bitacoras",
+JSON.stringify(datos)
+);
+
+render();
+
+mostrarInicio();
+
+}
+
+
+
+function editar(i){
+
+editando=i;
+
+let x=datos[i];
+
+id.value=x.id;
+nombre.value=x.nombre;
+tipo.value=x.tipo;
+marca.value=x.marca;
+serie.value=x.serie;
+tecnico.value=x.tecnico;
+area.value=x.area;
+fecha.value=x.fecha;
+falla.value=x.falla;
+servicio.value=x.servicio;
+
+document.querySelector(
+`input[value="${x.mantenimiento}"]`
+).checked=true;
+
+mostrarNuevaBitacora();
+
+}
+
+
+
+function render(){
+
+tabla.innerHTML="";
+
+datos.forEach((x,i)=>{
+
+tabla.innerHTML+=`
+
+<tr>
+
+<td>${x.id}</td>
+
+<td>${x.nombre}</td>
+
+<td>${x.tecnico}</td>
+
+<td>
+
+<button onclick="editar(${i})">
+✏
+</button>
+
+<button onclick="pdf(${i})">
+📄
+</button>
+
+<button onclick="eliminar(${i})">
+🗑
+</button>
+
+</td>
+
+</tr>
+
+`;
+
+});
+
+total.innerText=datos.length;
+
+}
+
+
+function eliminar(i){
+
+datos.splice(i,1);
+
+localStorage.setItem(
+"bitacoras",
+JSON.stringify(datos)
+);
+
+render();
+
+}
+
+
+function limpiar(){
+
+document.querySelectorAll(
+"input,textarea"
+).forEach(x=>x.value="");
+
+document.querySelectorAll(
+'input[name="mantenimiento"]'
+).forEach(x=>x.checked=false);
+
+}
+
+
+function tema(c){
+
+document.documentElement
+.style.setProperty(
+'--fondo',
+c);
+
+}
+
+
+let canvas=
+document.getElementById("firma");
+
+let ctx=
+canvas.getContext("2d");
+
+let dib=false;
+
+canvas.onmousedown=()=>dib=true;
+
+canvas.onmouseup=()=>{
+dib=false;
+ctx.beginPath();
+};
+
+canvas.onmousemove=(e)=>{
+
+if(!dib)return;
+
+ctx.lineWidth=2;
+
+ctx.lineTo(
+e.offsetX,
+e.offsetY);
+
+ctx.stroke();
+
+ctx.beginPath();
+
+ctx.moveTo(
+e.offsetX,
+e.offsetY);
+
+};
+
+
+function limpiarFirma(){
+
+ctx.clearRect(
+0,0,
+canvas.width,
+canvas.height
+);
+
+}
+
+
+async function pdf(i){
+
+const {jsPDF}=window.jspdf;
+
+let x=datos[i];
+
+let doc=
+new jsPDF();
+
+doc.text(
+"Bitácora",
+20,
+20);
+
+doc.text(
+"Equipo:"+x.nombre,
+20,
+40);
+
+doc.text(
+"Técnico:"+x.tecnico,
+20,
+50);
+
+doc.text(
+"Falla:"+x.falla,
+20,
+60);
+
+doc.save(
+"bitacora.pdf"
+);
+
+}
+
+</script>
+
+</body>
+</html>
